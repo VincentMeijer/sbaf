@@ -10,6 +10,9 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 
 
+_STUBBED = []
+
+
 def _stub_missing(name, **attrs):
     """Register a stub module for an optional dependency that is absent."""
     try:
@@ -18,6 +21,7 @@ def _stub_missing(name, **attrs):
         mod = types.ModuleType(name)
         mod.__dict__.update(attrs)
         sys.modules[name] = mod
+        _STUBBED.append(name)
 
 
 # The download helper needs neither credentials nor the network; stub the
@@ -29,6 +33,11 @@ _stub_missing("click", command=lambda *a, **k: (lambda f: f),
               Path=lambda *a, **k: None, ClickException=Exception)
 
 from download_fci import download_entry  # noqa: E402
+
+# Remove the stubs again so they do not leak into other test modules (e.g.
+# a fake ``click`` would defeat ``pytest.importorskip("click")`` elsewhere).
+for _name in _STUBBED:
+    sys.modules.pop(_name, None)
 
 PAYLOAD = b"x" * 10_000
 
