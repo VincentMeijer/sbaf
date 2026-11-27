@@ -98,3 +98,37 @@ def test_get_response_multidimensional_wavelengths(tmp_path):
     response_wl = srf.get_response(inputs, wavelengths=wavelengths)
     assert pytest.approx([10.0, 20.0]) == response_wn
     assert pytest.approx([10.0, 20.0]) == response_wl
+
+
+def test_wavelength_interval_increasing_order(tmp_path):
+    """Bounds are [lower, upper] although wavelengths are stored decreasing."""
+    filepath = tmp_path / "srf_ch07.txt"
+    _create_fake_srf_file(str(filepath))
+    srf = SpectralResponseFunction(str(filepath))
+    # Storage order used by the real sensor files: decreasing wavelength
+    assert srf.wavelengths[0] > srf.wavelengths[-1]
+
+    lower, upper = srf.wavelength_interval
+    assert lower <= upper
+    assert lower == pytest.approx(1e4 / 1100.0)
+    assert upper == pytest.approx(1e4 / 900.0)
+
+
+def test_wavelength_interval_goes_format_relative_threshold(tmp_path):
+    """GOES 3-column files are reversed on read; threshold is 5 % of peak."""
+    filepath = tmp_path / "goes_srf_ch14.txt"
+    # Columns: wavelength (um), wavenumber (cm-1), response; increasing
+    # wavelength, peak response 0.5 (not normalized to one)
+    rows = [(1e4 / wn, wn, r) for wn, r in
+            [(1100.0, 0.02), (1050.0, 0.1), (1000.0, 0.5),
+             (950.0, 0.1), (900.0, 0.02)]]
+    with open(filepath, "w") as f:
+        for wl, wn, r in rows:
+            f.write(f"{wl} {wn} {r}\n")
+    srf = SpectralResponseFunction(str(filepath))
+    assert srf.wavelengths[0] > srf.wavelengths[-1]
+
+    lower, upper = srf.wavelength_interval
+    # 0.02 < 0.05 * 0.5 = 0.025 is excluded; 0.1 is included
+    assert lower == pytest.approx(1e4 / 1050.0)
+    assert upper == pytest.approx(1e4 / 950.0)

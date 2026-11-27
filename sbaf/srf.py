@@ -69,15 +69,25 @@ class SpectralResponseFunction:
 
     @property
     def wavelength_interval(self):
+        """Wavelength bounds of the significant part of the SRF.
 
-        # Assumes that the SRF is only provided for non-zero values
+        The interval spans all tabulated wavelengths where the response
+        exceeds 5 % of the actual peak response, i.e.
+        ``response > 0.05 * response.max()``. For SRFs normalized to a
+        peak of one this equals an absolute threshold of 0.05.
+
+        Returns
+        -------
+        list of float
+            ``[lower, upper]`` in micrometres, with ``lower <= upper``
+            regardless of the order in which the wavelengths are stored
+            (they are stored in decreasing order).
+        """
         if self._wavelength_interval is None:
-            # Take the interval over which the SRF has 5 % or more of its
-            # maximum value, which is assumed to be 1
-            indices = np.where(self.response > 0.05)[0]
-            min_wavelength = self.wavelengths[indices[0]]
-            max_wavelength = self.wavelengths[indices[-1]]
-            self._wavelength_interval = [min_wavelength, max_wavelength]
+            mask = self.response > 0.05 * np.max(self.response)
+            selected = self.wavelengths[mask]
+            self._wavelength_interval = [float(np.min(selected)),
+                                         float(np.max(selected))]
         return self._wavelength_interval
 
     def read_srf_file(self):
