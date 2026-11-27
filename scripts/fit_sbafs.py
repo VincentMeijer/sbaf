@@ -83,7 +83,9 @@ def load_dataset(iasi_dir, columns, subsample):
     -------
     df : pandas.DataFrame
         Subsampled dataset with radiances converted to brightness
-        temperature, NaN rows dropped.
+        temperature, NaN rows dropped. A ``granule`` column holds the
+        source file name (without extension) of each row, for grouped
+        evaluation; it does not affect the fit.
     n_files : int
         Number of Parquet files read.
     """
@@ -92,7 +94,9 @@ def load_dataset(iasi_dir, columns, subsample):
         raise click.ClickException(f"No Parquet files found in {iasi_dir}")
 
     df = pd.concat(
-        [pd.read_parquet(p, columns=columns) for p in paths],
+        [pd.read_parquet(p, columns=columns).assign(
+            granule=os.path.splitext(os.path.basename(p))[0])
+         for p in paths],
         ignore_index=True,
     )
 
@@ -108,6 +112,28 @@ def load_dataset(iasi_dir, columns, subsample):
     df = df.dropna()
     df = df.iloc[::subsample]
     return df, len(paths)
+
+
+def granule_date(granule):
+    """Return the date of the midpoint of an IASI granule's sensing time.
+
+    The midpoint assigns a granule that starts just before midnight to
+    the day it mostly covers, so each sampled day forms one group.
+
+    Parameters
+    ----------
+    granule : str
+        IASI L1C product name, e.g.
+        ``"IASI_xxx_1C_M01_20240326233253Z_20240327011453Z_N_O_..."``.
+
+    Returns
+    -------
+    str
+        Date as ``"YYYY-MM-DD"``.
+    """
+    start, end = (pd.Timestamp(t.rstrip("Z"))
+                  for t in granule.split("_")[4:6])
+    return (start + (end - start) / 2).strftime("%Y-%m-%d")
 
 
 def train_test_split(n_samples, test_fraction, seed):

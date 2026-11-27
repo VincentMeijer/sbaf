@@ -22,11 +22,13 @@ sbaf/               # Main installable package
   abi.py            # GOES-16 ABI brightness temp / radiance conversions
   seviri.py         # MSG4 SEVIRI brightness temp / radiance conversions
   fci.py            # MTG1 FCI brightness temp / radiance conversions
+  model_selection.py  # Grouped k-fold splitting and CV metrics
 scripts/            # Data download and processing scripts (all click CLIs)
   download_iasi.py  # Download IASI L1C data via eumdac (supports --product-list)
   unzip_iasi.py     # IASI file extraction
   create_iasi_dataset.py  # Convolve IASI spectra with SRFs -> Parquet
   fit_sbafs.py      # Deterministic SBAF fitting from the Parquet dataset
+  evaluate_sbafs_grouped.py  # Granule-/month-held-out evaluation -> grouped_metrics.json
   fit_sbafs_legacy.py     # Historical (bug-included) MTG SBAF fit + verification
   download_fci.py   # Download the pinned FCI L1C chunks via eumdac
   make_ash_comparison.py  # Ash RGB comparison figure (native/old/new SBAFs)

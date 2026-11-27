@@ -150,6 +150,27 @@ implementations, the explicit singular-value truncation in `SBAF.fit`
 `data/sbaf/metrics.json` records the held-out test RMSE, bias, and R² for
 each fitted model together with the fit configuration.
 
+The two metric files answer different questions:
+
+- `metrics.json` scores the committed reference SBAFs on a random 20 % of
+  the subsampled pixels. Training and test pixels come from the same
+  granules and days, so it measures interpolation within the sampled
+  scenes, not performance on unseen scenes.
+- `grouped_metrics.json` refits each model with no group shared between
+  training and test data: a 5-fold split over source granules, and a
+  leave-one-month-out split (one sampled day per month, i.e. per season).
+  The month split is the stricter one: MetOp-B and MetOp-C granules from
+  the same day likely sample similar scenes, so a granule split may still
+  leak scene information between training and test data. The file
+  records the granule list hash, split definitions, held-out groups and
+  sample counts per fold, per-fold in-sample (train) and out-of-sample
+  (test) metrics, and pooled out-of-fold metrics. These refits are for
+  evaluation only; they do not replace the reference coefficients.
+
+```bash
+uv run python scripts/evaluate_sbafs_grouped.py --iasi-dir data/iasi/
+```
+
 Load a fitted SBAF with:
 
 ```python
