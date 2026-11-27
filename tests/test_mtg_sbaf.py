@@ -69,3 +69,22 @@ def test_default_variant_is_iasi_refit():
     iasi = load_mtg_to_goes_sbafs(variant="iasi")
     for band in GOLDEN_OUT:
         assert np.array_equal(default[band].coef_, iasi[band].coef_)
+
+
+@pytest.mark.parametrize("variant", ["iasii", "IASI", "", None, "legacy"])
+def test_unknown_variant_raises_before_loading(variant, tmp_path):
+    # tmp_path holds no JSON files, so a FileNotFoundError would mean the
+    # variant was not validated before loading.
+    with pytest.raises(ValueError, match="Unknown SBAF variant"):
+        load_mtg_to_goes_sbafs(sbaf_dir=str(tmp_path), variant=variant)
+
+
+def test_default_variant_is_iasi():
+    default = load_mtg_to_goes_sbafs()
+    iasi = load_mtg_to_goes_sbafs(variant="iasi")
+    original = load_mtg_to_goes_sbafs(variant="original")
+    for band in default:
+        assert np.array_equal(default[band].predict(GOLDEN_IN),
+                              iasi[band].predict(GOLDEN_IN))
+        assert not np.allclose(default[band].predict(GOLDEN_IN),
+                               original[band].predict(GOLDEN_IN))

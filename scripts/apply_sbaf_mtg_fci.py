@@ -20,6 +20,7 @@ SBAF_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                         "..", "data", "sbaf")
 OUTPUT_BANDS = ["GOES16_CH11", "GOES16_CH14", "GOES16_CH15"]
 DEGREE = 3
+VARIANT_PREFIXES = {"iasi": "mtg1_to_goes16_iasi", "original": "mtg1_to_goes16"}
 
 
 def load_mtg_to_goes_sbafs(sbaf_dir=SBAF_DIR, variant="iasi"):
@@ -42,8 +43,17 @@ def load_mtg_to_goes_sbafs(sbaf_dir=SBAF_DIR, variant="iasi"):
     -------
     sbafs : dict of str to SBAF
         Fitted SBAF per output band name.
+
+    Raises
+    ------
+    ValueError
+        If `variant` is not one of the supported values.
     """
-    prefix = "mtg1_to_goes16_iasi" if variant == "iasi" else "mtg1_to_goes16"
+    if variant not in VARIANT_PREFIXES:
+        raise ValueError(
+            f"Unknown SBAF variant {variant!r}; expected one of "
+            f"{sorted(VARIANT_PREFIXES)}.")
+    prefix = VARIANT_PREFIXES[variant]
     return {band: SBAF.load(os.path.join(
                 sbaf_dir, f"{prefix}_{band}_d{DEGREE}.json"))
             for band in OUTPUT_BANDS}
