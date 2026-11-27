@@ -50,9 +50,26 @@ srf.plot()
 # Evaluate response at a specific wavelength (μm)
 response = srf(wavelength=11.2)
 
-# Compute band-integrated response from IASI hyperspectral radiances
-bt = srf.get_response(radiances, wavenumbers=wavenumbers)
+# Synthetic channel radiance from IASI hyperspectral radiances.
+# `radiances` must be spectral radiance per unit wavenumber,
+# mW/(m2 sr cm-1); get_response returns their SRF-weighted band average
+# (integrated in wavenumber) in the same units.
+radiance = srf.get_response(radiances, wavenumbers=wavenumbers)
+
+# Then convert the band radiance to brightness temperature with the
+# sensor-specific Planck coefficients
+from sbaf import abi
+
+bt = abi.radiance2BT(radiance, 14)
 ```
+
+`get_response` is a linear band average of whatever it is given. Always
+convolve radiances and convert the result to brightness temperature
+afterwards. Averaging spectral brightness temperatures does not give the
+channel brightness temperature, because the Planck function is nonlinear.
+Passing `wavelengths=` (μm) instead of `wavenumbers=` only changes how the
+sample locations are given; it does not convert per-wavelength radiance to
+per-wavenumber radiance.
 
 ### 2. Downloading IASI data and creating datasets
 

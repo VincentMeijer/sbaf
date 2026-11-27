@@ -194,27 +194,72 @@ class SpectralResponseFunction:
         
     def get_response(self, inputs, wavelengths=None, wavenumbers=None):
         """
-        Calculate the response in the channel represented by the spectral
-        response function to a range of inputs (radiances) as a function
-        of wavelength or wavenumber
+        Compute the SRF-weighted band average of a spectrum.
+
+        The band average is taken in wavenumber space,
+
+            response = integral(inputs(nu) * srf(nu) dnu)
+                       / integral(srf(nu) dnu),
+
+        where nu is wavenumber in cm-1 and srf is the SRF, interpolated
+        to the input sample locations with a cubic spline. Both integrals
+        use Simpson's rule over the input samples. The operation is linear in `inputs`: the
+        return value is a band-averaged *input quantity*, in the same units
+        as `inputs`, and not a brightness temperature.
+
+        To obtain a physical synthetic channel radiance, `inputs` must be
+        spectral radiance per unit wavenumber, e.g. mW/(m2 sr cm-1) as
+        provided by IASI L1C. The result is then the channel's effective
+        radiance in the same units, which is what the sensor-specific
+        ``radiance2BT`` functions (:func:`sbaf.abi.radiance2BT`,
+        :func:`sbaf.seviri.radiance2BT`, :func:`sbaf.fci.radiance2BT`)
+        expect. Spectral radiance per unit wavelength must first be
+        converted to per unit wavenumber by the caller.
+
+        Do not pass spectral brightness temperatures to obtain a channel
+        brightness temperature. Because the Planck function is nonlinear,
+        the band average of spectral brightness temperatures is generally
+        not equal to the brightness temperature of the band-averaged
+        radiance. Convolve radiances first, then convert the result with
+        the sensor's ``radiance2BT``.
 
         Parameters
         ----------
-        inputs : np.array
-            Input radiances. Can be any unit (e.g. brightness temperature), but
-            the return value will have the same unit. If multi-dimensional,
-            the last axis will be assumed to correspond to the wavelength/
-            wavenumber.
-        wavelengths : np.array, optional
-            Wavelengths for the input radiances in micrometer
-        wavenumbers : np.array, optional
-            Wavenumbers for the input radiances in cm-1
-        
+        inputs : np.ndarray
+            Spectrum sampled at `wavenumbers` (or `wavelengths`). For a
+            synthetic channel radiance, use spectral radiance per unit
+            wavenumber. If multi-dimensional, the last axis is the
+            spectral axis.
+        wavelengths : np.ndarray, optional
+            Sample locations of `inputs` in micrometer. They are converted
+            to wavenumber (``1e4 / wavelengths``) and the integration is
+            still done in wavenumber. This only changes how the sample
+            locations are given; it does not convert per-wavelength
+            spectral radiance into per-wavenumber spectral radiance.
+        wavenumbers : np.ndarray, optional
+            Sample locations of `inputs` in cm-1. Used if `wavelengths`
+            is not given.
+
         Returns
         -------
-        response : float
-            The channel's response to the input radiances, same units
-            as inputs
+        response : float or np.ndarray
+            SRF-weighted band average of `inputs`, in the same units as
+            `inputs`. It has the shape of `inputs` without the last axis.
+
+        Raises
+        ------
+        ValueError
+            If neither `wavelengths` nor `wavenumbers` is given.
+
+        Examples
+        --------
+        Synthetic GOES-16 ABI channel 14 brightness temperature from IASI
+        spectral radiances in mW/(m2 sr cm-1):
+
+        >>> from sbaf import SpectralResponseFunction, abi
+        >>> srf = SpectralResponseFunction("GOES16_ABI", channel=14)  # doctest: +SKIP
+        >>> radiance = srf.get_response(radiances, wavenumbers=wavenumbers)  # doctest: +SKIP
+        >>> bt = abi.radiance2BT(radiance, 14)  # doctest: +SKIP
         """
         if wavelengths is None and wavenumbers is None:
             raise ValueError("Either wavelengths or wavenumbers must be given")

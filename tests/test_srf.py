@@ -132,3 +132,121 @@ def test_wavelength_interval_goes_format_relative_threshold(tmp_path):
     # 0.02 < 0.05 * 0.5 = 0.025 is excluded; 0.1 is included
     assert lower == pytest.approx(1e4 / 1050.0)
     assert upper == pytest.approx(1e4 / 950.0)
+
+# Planck radiation constants for radiance in mW/(m2 sr cm-1) and wavenumber
+# in cm-1 (same values as sbaf.seviri)
+_C1 = 1.19104273e-5
+_C2 = 1.43877523
+
+
+def _planck_wavenumber(wavenumber, temperature):
+    """Spectral radiance per unit wavenumber, mW/(m2 sr cm-1)."""
+    import numpy as np
+
+    return _C1 * wavenumber**3 / (np.exp(_C2 * wavenumber / temperature) - 1.0)
+
+
+def _planck_wavenumber_inverse(wavenumber, radiance):
+    """Brightness temperature of a radiance at a single wavenumber, K."""
+    import numpy as np
+
+    return _C2 * wavenumber / np.log(_C1 * wavenumber**3 / radiance + 1.0)
+
+
+def test_get_response_is_wavenumber_weighted_band_average(tmp_path):
+    """get_response returns the SRF-weighted average in wavenumber space,
+    in the units of the input (here a blackbody spectral radiance)."""
+    import numpy as np
+
+    filepath = tmp_path / "srf_ch01.txt"
+    _create_fake_srf_file(str(filepath))
+    srf = SpectralResponseFunction(str(filepath))
+
+    wavenumbers = np.linspace(900.0, 1100.0, 2001)
+    radiance = _planck_wavenumber(wavenumbers, 280.0)
+    from scipy.integrate import trapezoid
+
+    weights = srf(wavenumber=wavenumbers)
+    expected = trapezoid(radiance * weights, wavenumbers) / trapezoid(
+        weights, wavenumbers
+    )
+
+    result = srf.get_response(radiance, wavenumbers=wavenumbers)
+    assert result == pytest.approx(expected, rel=1e-6)
+
+    # A blackbody band radiance lies between the Planck radiances at the
+    # band edges, so the result is a radiance, not a temperature.
+    assert radiance.min() < result < radiance.max()
+
+
+def test_get_response_wavelengths_do_not_convert_radiance_units(tmp_path):
+    """Passing wavelengths only changes how sample locations are given; the
+    per-wavenumber radiance is not multiplied by a Jacobian."""
+    import numpy as np
+
+    filepath = tmp_path / "srf_ch01.txt"
+    _create_fake_srf_file(str(filepath))
+    srf = SpectralResponseFunction(str(filepath))
+
+    wavenumbers = np.linspace(900.0, 1100.0, 201)
+    radiance = _planck_wavenumber(wavenumbers, 250.0)
+
+    result_wn = srf.get_response(radiance, wavenumbers=wavenumbers)
+    result_wl = srf.get_response(
+        radiance[::-1], wavelengths=(1e4 / wavenumbers)[::-1]
+    )
+    assert result_wl == pytest.approx(result_wn, rel=1e-12)
+
+
+def test_get_response_band_average_of_bt_is_not_channel_bt(tmp_path):
+    """Convolving radiance and then converting to BT differs from averaging
+    spectral BTs, because the Planck function is nonlinear."""
+    import numpy as np
+
+    filepath = tmp_path / "srf_ch01.txt"
+    _create_fake_srf_file(str(filepath))
+    srf = SpectralResponseFunction(str(filepath))
+
+    wavenumbers = np.linspace(900.0, 1100.0, 2001)
+    # Spectrally varying brightness temperature (e.g. an absorption feature)
+    spectral_bt = 220.0 + 60.0 * (wavenumbers - 900.0) / 200.0
+    radiance = _planck_wavenumber(wavenumbers, spectral_bt)
+
+    band_radiance = srf.get_response(radiance, wavenumbers=wavenumbers)
+    channel_bt = _planck_wavenumber_inverse(1000.0, band_radiance)
+    mean_bt = srf.get_response(spectral_bt, wavenumbers=wavenumbers)
+
+    assert abs(channel_bt - mean_bt) > 0.1
+
+
+@pytest.mark.parametrize(
+    "sensor, module_name, channel",
+    [
+        ("GOES16_ABI", "abi", 14),
+        ("GOES16_ABI", "abi", 8),
+        ("MSG4_SEVIRI", "seviri", 9),
+        ("MSG4_SEVIRI", "seviri", 5),
+    ],
+)
+@pytest.mark.parametrize("temperature", [200.0, 250.0, 300.0])
+def test_get_response_blackbody_round_trip(sensor, module_name, channel,
+                                           temperature):
+    """A blackbody spectrum in mW/(m2 sr cm-1), convolved with the real SRF
+    and converted with the sensor's radiance2BT, returns its temperature."""
+    import importlib
+
+    import numpy as np
+
+    try:
+        srf = SpectralResponseFunction(sensor, channel=channel)
+    except SRFNotFoundError:
+        pytest.skip(f"SRF data for {sensor} not downloaded")
+    module = importlib.import_module(f"sbaf.{module_name}")
+
+    wavenumbers = np.arange(645.0, 2760.0, 0.25)  # IASI spectral grid
+    radiance = _planck_wavenumber(wavenumbers, temperature)
+    band_radiance = srf.get_response(radiance, wavenumbers=wavenumbers)
+    bt = module.radiance2BT(band_radiance, channel)
+    # Tolerance covers the published band-correction coefficients, which
+    # were fit by the agencies on their own spectral grids
+    assert bt == pytest.approx(temperature, abs=0.1)
