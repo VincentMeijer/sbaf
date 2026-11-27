@@ -1,0 +1,133 @@
+{
+  "sbaf_version": "0.1.0",
+  "n_files": 110,
+  "n_samples": 20082,
+  "subsample": 500,
+  "test_fraction": 0.2,
+  "seed": 42,
+  "models": {
+    "msg4_to_goes16_GOES16_CH11_d5": {
+      "inputs": [
+        "MSG4_CH07",
+        "MSG4_CH09",
+        "MSG4_CH10"
+      ],
+      "output": "GOES16_CH11",
+      "degree": 5,
+      "test_rmse_K": 0.22373940641049817,
+      "test_bias_K": 0.0015868904690812258,
+      "test_r2": 0.9998876036232213
+    },
+    "msg4_to_goes16_GOES16_CH13_d5": {
+      "inputs": [
+        "MSG4_CH07",
+        "MSG4_CH09",
+        "MSG4_CH10"
+      ],
+      "output": "GOES16_CH13",
+      "degree": 5,
+      "test_rmse_K": 0.11224046756459462,
+      "test_bias_K": -0.001049567614506692,
+      "test_r2": 0.9999742746083783
+    },
+    "msg4_to_goes16_GOES16_CH14_d5": {
+      "inputs": [
+        "MSG4_CH07",
+        "MSG4_CH09",
+        "MSG4_CH10"
+      ],
+      "output": "GOES16_CH14",
+      "degree": 5,
+      "test_rmse_K": 0.07501548275898066,
+      "test_bias_K": -0.0004195668301098262,
+      "test_r2": 0.9999887969400384
+    },
+    "msg4_to_goes16_GOES16_CH15_d5": {
+      "inputs": [
+        "MSG4_CH07",
+        "MSG4_CH09",
+        "MSG4_CH10"
+      ],
+      "output": "GOES16_CH15",
+      "degree": 5,
+      "test_rmse_K": 0.11367138215461461,
+      "test_bias_K": 3.4925313984177696e-05,
+      "test_r2": 0.9999725579209141
+    },
+    "goes16_to_msg4_MSG4_CH07_d5": {
+      "inputs": [
+        "GOES16_CH11",
+        "GOES16_CH13",
+        "GOES16_CH14",
+        "GOES16_CH15"
+      ],
+      "output": "MSG4_CH07",
+      "degree": 5,
+      "test_rmse_K": 0.2219931411163028,
+      "test_bias_K": -0.0010627047758585831,
+      "test_r2": 0.9998930037847824
+    },
+    "goes16_to_msg4_MSG4_CH09_d5": {
+      "inputs": [
+        "GOES16_CH11",
+        "GOES16_CH13",
+        "GOES16_CH14",
+        "GOES16_CH15"
+      ],
+      "output": "MSG4_CH09",
+      "degree": 5,
+      "test_rmse_K": 0.05223670711797776,
+      "test_bias_K": 0.0012801218648762097,
+      "test_r2": 0.9999945227034268
+    },
+    "goes16_to_msg4_MSG4_CH10_d5": {
+      "inputs": [
+        "GOES16_CH11",
+        "GOES16_CH13",
+        "GOES16_CH14",
+        "GOES16_CH15"
+      ],
+      "output": "MSG4_CH10",
+      "degree": 5,
+      "test_rmse_K": 0.07147438498831682,
+      "test_bias_K": -0.0005835129229327215,
+      "test_r2": 0.999989589948021
+    },
+    "mtg1_to_goes16_iasi_GOES16_CH11_d3": {
+      "inputs": [
+        "MTG1_CH12",
+        "MTG1_CH14",
+        "MTG1_CH15"
+      ],
+      "output": "GOES16_CH11",
+      "degree": 3,
+      "test_rmse_K": 0.19007438640948593,
+      "test_bias_K": 0.006433363523540419,
+      "test_r2": 0.9999188825027416
+    },
+    "mtg1_to_goes16_iasi_GOES16_CH14_d3": {
+      "inputs": [
+        "MTG1_CH12",
+        "MTG1_CH14",
+        "MTG1_CH15"
+      ],
+      "output": "GOES16_CH14",
+      "degree": 3,
+      "test_rmse_K": 0.12449820301679641,
+      "test_bias_K": -0.0019057348020364926,
+      "test_r2": 0.9999691424806963
+    },
+    "mtg1_to_goes16_iasi_GOES16_CH15_d3": {
+      "inputs": [
+        "MTG1_CH12",
+        "MTG1_CH14",
+        "MTG1_CH15"
+      ],
+      "output": "GOES16_CH15",
+      "degree": 3,
+      "test_rmse_K": 0.018976187465741524,
+      "test_bias_K": -0.000220533420776321,
+      "test_r2": 0.9999992352268108
+    }
+  }
+}

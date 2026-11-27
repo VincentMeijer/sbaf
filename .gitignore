@@ -1,0 +1,5 @@
+*.pyc
+.*
+!/.gitignore
+!/.python-version
+data/iasi/

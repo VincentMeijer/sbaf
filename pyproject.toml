@@ -1,0 +1,42 @@
+[project]
+name = "sbaf"
+version = "0.1.0"
+description = "SBAF: Python package to create Spectral Band Adjustment Factors (SBAFs) using MetOp IASI data"
+authors = [
+    {name = "Vincent Meijer",email = "vrmeijer@tudelft.nl"}
+]
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26.4,<3.0.0",  # 1.26 for scripts/create_iasi_dataset.py
+    "pandas>=2.2.0,<3.0.0",
+    "scipy>=1.12.0",
+    "matplotlib>=3.8.0",
+]
+
+[project.optional-dependencies]
+download = ["click", "eumdac"]
+dataset = [
+    "netCDF4",
+    "click",
+    "pyarrow",
+    "iasi-nat-reader",  # not on PyPI; source pinned in [tool.uv.sources]
+]
+fit = ["click", "pyarrow"]
+legacy = ["click", "pyarrow", "scikit-learn"]
+ash = ["click", "satpy", "netCDF4"]
+
+[dependency-groups]
+dev = ["pytest>=8.3.4,<9.0.0"]
+
+[tool.uv.sources]
+# iasi-nat-reader is not on PyPI. Pinned to the commit used to build the
+# published IASI dataset (data/iasi_products.txt -> data/sbaf/)
+iasi-nat-reader = { git = "https://github.com/ronnychou/iasi_nat_reader", rev = "7b398945fa1d74a4d83e343d697daa7bf2f9ef4c" }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["sbaf"]

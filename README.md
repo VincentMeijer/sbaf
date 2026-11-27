@@ -1,0 +1,253 @@
+# SBAF: Spectral Band Adjustment Factors
+
+A Python package for creating and applying Spectral Band Adjustment Factors (SBAFs) using MetOp IASI hyperspectral data. SBAFs enable harmonization of observations across different satellite sensors by modelling the relationship between their brightness temperatures.
+
+## Installation
+
+This project uses [uv](https://docs.astral.sh/uv/) for dependency management:
+
+```bash
+uv sync
+```
+
+For downloading IASI data from EUMETSAT:
+```bash
+uv sync --extra download
+```
+
+For creating IASI datasets:
+```bash
+uv sync --extra dataset
+```
+
+## Usage
+
+### 1. Downloading and working with Spectral Response Functions (SRFs)
+
+SRF data is downloaded per sensor via the registry and cached in
+`~/.cache/sbaf/srf/` (override with the `SBAF_DATA_DIR` environment
+variable):
+
+```python
+import sbaf
+
+sbaf.available_sensors()   # ['GOES16_ABI', 'HIMAWARI_9', 'MSG4_SEVIRI', 'MTG1_FCI']
+sbaf.download("GOES16_ABI")
+
+# All channels of a sensor
+abi = sbaf.Instrument("GOES16_ABI")
+srf = abi[14]
+
+# Or a single channel directly
+from sbaf import SpectralResponseFunction
+
+srf = SpectralResponseFunction("GOES16_ABI", channel=14)
+print(srf)  # Shows central wavelength and channel info
+
+# Plot the spectral response curve
+srf.plot()
+
+# Evaluate response at a specific wavelength (μm)
+response = srf(wavelength=11.2)
+
+# Compute band-integrated response from IASI hyperspectral radiances
+bt = srf.get_response(radiances, wavenumbers=wavenumbers)
+```
+
+### 2. Downloading IASI data and creating datasets
+
+**Step 1:** Register at [EUMETSAT](https://eoportal.eumetsat.int/) and store credentials in `~/.eumdac/credentials.json`:
+```json
+{"key": "your_consumer_key", "secret": "your_consumer_secret"}
+```
+
+**Step 2:** Download IASI L1C data:
+```bash
+python scripts/download_iasi.py /path/to/download/dir
+```
+
+By default this downloads data for 4 seasonal days in 2024. Specify custom dates with:
+```bash
+python scripts/download_iasi.py /path/to/download/dir -d 2024-01-15 -d 2024-07-15
+```
+
+**Step 3:** Unzip downloaded files:
+```bash
+python scripts/unzip_iasi.py /path/to/download/dir
+```
+
+**Step 4:** Process IASI files into Parquet datasets:
+```bash
+uv run scripts/create_iasi_dataset.py --iasi-dir /path/to/iasi/ --output-dir data/iasi/
+```
+
+This convolves IASI hyperspectral radiances with each sensor's SRFs, producing Parquet files with per-pixel brightness temperatures, geolocation, and cloud/land metadata.
+
+### Reproducing the published SBAFs
+
+The fitted SBAFs in `data/sbaf/` were created from 110 MetOp-B and MetOp-C
+IASI L1C granules (four seasonal days in 2024). The exact granules are listed
+in `data/iasi_products.txt`. To reproduce them bit-for-bit from a fresh
+clone (EUMETSAT credentials set up as in step 1 above):
+
+```bash
+uv sync --extra download --extra dataset --extra fit
+
+# 1. Download the exact IASI granules used
+uv run python scripts/download_iasi.py /path/to/iasi/ --product-list data/iasi_products.txt
+uv run python scripts/unzip_iasi.py /path/to/iasi/
+
+# 2. Download the SRFs (archives are checked against pinned SHA-256 sums)
+uv run python -c "import sbaf; [sbaf.download(s) for s in sbaf.available_sensors()]"
+
+# 3. Convolve the IASI spectra with the SRFs into Parquet files. Run the
+#    script directly (not via "python") so uv uses its pinned environment
+uv run scripts/create_iasi_dataset.py --iasi-dir /path/to/iasi/ --output-dir data/iasi/
+
+# 4. Refit the SBAFs into data/sbaf/ and check nothing changed
+uv run python scripts/fit_sbafs.py --iasi-dir data/iasi/
+git diff --exit-code data/sbaf/
+```
+
+All inputs are pinned: the granules by product ID, the SRF archives by
+checksum (`sbaf/registry.py`), and the IASI reader
+([iasi_nat_reader](https://github.com/ronnychou/iasi_nat_reader), not on
+PyPI) by git commit.
+
+Step 3 runs in its own environment, declared in the script's inline
+metadata and locked in `scripts/create_iasi_dataset.py.lock` (NumPy 1.26.4,
+SciPy 1.12.0, pandas 2.2.0, pyarrow 15.0.0, the versions that built the
+published dataset). The SRF convolution with `scipy.integrate.simpson`
+differs in the last bits of float64 between SciPy releases; with current
+NumPy/SciPy the band radiances agree to ~1e-14 relative and the fitted
+coefficients to ~1e-9 relative (predictions within 1e-10 K), but not
+byte-for-byte. The pinned environment reproduces the Parquet values
+exactly; this was verified for 2 of the 110 granules (one MetOp-B, one
+MetOp-C).
+
+The pipeline is deterministic — with the pinned Python version
+(`.python-version`) and locked dependencies (`uv.lock`), repeated runs on the
+same machine produce byte-identical JSON files. Across platforms/BLAS
+implementations, the explicit singular-value truncation in `SBAF.fit`
+(`SBAF.RCOND`) keeps coefficients stable to numerical precision.
+`data/sbaf/metrics.json` records the held-out test RMSE, bias, and R² for
+each fitted model together with the fit configuration.
+
+Load a fitted SBAF with:
+
+```python
+from sbaf import SBAF
+sbaf = SBAF.load("data/sbaf/goes16_to_msg4_MSG4_CH09_d5.json")
+```
+
+### 3. Creating SBAFs
+
+Fit a polynomial SBAF from paired sensor data:
+
+```python
+import numpy as np
+from sbaf import SBAF
+
+# X: source sensor brightness temperatures (n_samples, n_bands)
+# y: target sensor brightness temperature (n_samples,)
+sbaf = SBAF(degree=2)
+sbaf.fit(X, y)
+
+print(f"R² = {sbaf.score(X, y):.6f}")
+
+# Save for later use
+sbaf.save("goes16_to_msg4_ch10.json")
+```
+
+### 4. Applying SBAFs
+
+Load a fitted SBAF and apply it to new observations:
+
+```python
+from sbaf import SBAF
+
+sbaf = SBAF.load("goes16_to_msg4_ch10.json")
+adjusted_bt = sbaf.predict(X_new)
+```
+
+### Mapping MTG-FCI imagery to GOES-ABI proxies
+
+`data/sbaf/mtg1_to_goes16_*.json` contains degree-3 polynomial SBAFs that map
+the MTG-FCI IR8.7/IR10.5/IR12.3 brightness temperatures to proxies for
+GOES-R ABI bands 11/14/15 (the ash-RGB bands). Apply them to an FCI L1C
+scene with:
+
+```python
+from scripts.apply_sbaf_mtg_fci import apply_sbafs, get_ash
+
+ch11, ch14, ch15 = apply_sbafs(ir87, ir105, ir123)  # 2D arrays in K
+ash_rgb = get_ash(ch11, ch14, ch15)
+```
+
+`scripts/apply_sbaf_mtg_fci.py` also contains a satpy-based example that
+renders side-by-side ash RGBs with and without the adjustment. See
+`data/sbaf/mtg1_to_goes16_provenance.json` for the origin of these
+coefficients; `tests/test_mtg_sbaf.py` pins their exact numerical output.
+
+The ash RGB comparison figure is fully reproducible: the FCI L1C scene it
+uses (repeat cycle 0043 of 2025-07-11, chunks 29–41 covering Europe,
+~240 MB) is pinned in `data/fci_files.txt` and downloaded from the
+EUMETSAT Data Store with the same credentials setup as the IASI download:
+
+```bash
+uv sync --extra download
+uv run python scripts/download_fci.py data/fci/
+
+uv sync --extra ash
+cd scripts && uv run python make_ash_comparison.py --fci-dir ../data/fci/
+```
+
+Two variants exist. **Use `mtg1_to_goes16_iasi_*_d3.json`** (the default in
+`apply_sbaf_mtg_fci.py`): these are refit from the IASI dataset by
+`scripts/fit_sbafs.py`, reproducible from `data/iasi_products.txt`, and are
+consistent with FCI brightness temperatures from the operational (PUG/satpy)
+radiance-to-BT conversion. The historical `mtg1_to_goes16_*_d3.json`
+variant was trained on FCI BTs converted with a flawed formula and is only
+self-consistent with inputs converted the same way — see
+`data/sbaf/mtg1_to_goes16_provenance.json` for the full story. The
+historical pipeline (bug included) can be re-run and verified against the
+committed originals with `scripts/fit_sbafs_legacy.py`
+(`uv sync --extra legacy`). The FCI
+radiance-to-BT conversion in `sbaf/fci.py` uses the operational conversion
+coefficients from the MTG FCI L1C file attributes (the same values satpy
+applies when reading FCI L1C data), so `predict` inputs and the fitted
+coefficients share one BT convention.
+
+### Sensor-specific brightness temperature conversions
+
+Convert between brightness temperature and radiance for individual sensors:
+
+```python
+from sbaf.abi import BT2radiance, radiance2BT
+
+# GOES-16 ABI band 14
+radiance = BT2radiance(280.0, band_id=14)
+bt = radiance2BT(radiance, band_id=14)
+```
+
+```python
+from sbaf.seviri import BT2radiance, radiance2BT
+
+# MSG4 SEVIRI band 9
+radiance = BT2radiance(280.0, band_id=9)
+bt = radiance2BT(radiance, band_id=9)
+```
+
+## Supported sensors
+
+| Sensor | Satellite | IR Bands | SRF Source |
+|--------|-----------|----------|------------|
+| ABI | GOES-16 | 7-16 | [NOAA NESDIS](https://ncc.nesdis.noaa.gov/GOESR/) |
+| SEVIRI | MSG-4 | 4-11 | [NWP SAF](https://nwp-saf.eumetsat.int/) |
+| FCI | MTG-1 | 10-16 | [NWP SAF](https://nwp-saf.eumetsat.int/) |
+| AHI | Himawari-9 | 7-16 | [NWP SAF](https://nwp-saf.eumetsat.int/) |
+
+## References
+
+- Meijer, V. — SBAF package development
+- Piontek, D. et al. (2023). *Intercalibration of geostationary imagers using Spectral Band Adjustment Factors (SBAFs)*. Remote Sensing, 15(5), 1247. [https://doi.org/10.3390/rs15051247](https://doi.org/10.3390/rs15051247)

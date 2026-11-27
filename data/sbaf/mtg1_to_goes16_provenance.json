@@ -1,0 +1,22 @@
+{
+  "description": "Polynomial SBAFs mapping MTG-FCI IR brightness temperatures to GOES-R ABI band proxies.",
+  "inputs": ["FCI ir_87 (8.7 um) = MTG1_CH12", "FCI ir_105 (10.5 um) = MTG1_CH14", "FCI ir_123 (12.3 um) = MTG1_CH15"],
+  "outputs": ["GOES16_CH11 (8.4 um)", "GOES16_CH14 (11.2 um)", "GOES16_CH15 (12.3 um)"],
+  "units": "brightness temperature, K",
+  "provenance_status": "RESOLVED (2026-07-23): the original fitting notebook was recovered from the author's other machine.",
+  "variants": {
+    "mtg1_to_goes16_*_d3.json": {
+      "source": "Converted from scikit-learn coefficients (PolynomialFeatures(degree=3, include_bias=False) + LinearRegression); conversion equivalence verified to <1e-9 K against the original implementation. The original fit ('Fit SBAFs.ipynb', recovered copy) was trained on the SAME 110-granule IASI dataset listed in data/iasi_products.txt, with the same ::500 subsampling and random_state=42 split, GOES radiances converted with sbaf/abi.py, and FCI radiances converted using operational L1C coefficients (extracted from an FCI L1C file of 2025-07-11T07:00) but with a flawed formula: log((1 + c1*vc^3) / L) instead of log(1 + c1*vc^3 / L). This parenthesization error inflates FCI BTs by up to ~1.9 K (scene-dependent; mean +0.08/+0.32/+0.74 K for ir_87/ir_105/ir_123 on a test granule).",
+      "verification": "Evaluating these coefficients on inputs converted with the same flawed formula gives biases of +0.04/-0.01/+0.00 K against IASI-derived GOES truth (CH11/CH14/CH15), fully explaining the -0.13/-0.50/-0.71 K offsets observed with correctly converted inputs.",
+      "usage_warning": "Only self-consistent with FCI BTs converted using the flawed formula. Do NOT apply to satpy/PUG-converted FCI L1C brightness temperatures; use the _iasi variants instead.",
+      "pinned_by": "tests/test_mtg_sbaf.py",
+      "reproduction": "scripts/fit_sbafs_legacy.py re-runs the historical pipeline (bug and operational L1C constants included) from the data/iasi_products.txt dataset and verifies its output against these files. Bit-exact refitting is impossible: the original session's exact row selection was lost, and the unstandardized degree-3 design matrix is ill-conditioned, so equally-valid subsets yield fits agreeing to ~0.05 K (median) / ~0.3 K (p99) with rare off-manifold points deviating a few K. The committed JSONs remain the authoritative bit-exact preservation (converted from the original implementation with <1e-9 K error).",
+      "metrics": "Test-set RMSE/bias of these coefficients, of the FCI bands without SBAF, and of the refit, with the values the original notebook printed: data/sbaf/mtg1_to_goes16_metrics.json (written by scripts/fit_sbafs_legacy.py). The test split is the reconstructed one, so it may share rows with the lost original training set."
+    },
+    "mtg1_to_goes16_iasi_*_d3.json": {
+      "source": "Refit by scripts/fit_sbafs.py from the IASI dataset in data/iasi_products.txt, with FCI radiances converted to BT using the operational FCI L1C conversion coefficients in sbaf/fci.py (extracted from the L1C file attributes of the 2025-07-11T07:00 repeat cycle; the same values satpy applies, and within 0.07 K of both SRF-derived coefficients and official RTTOV band corrections).",
+      "comparison": "Bias <= 0.03 K per band against IASI-derived GOES truth. These are the correct choice for FCI brightness temperatures produced by the operational (PUG/satpy) conversion.",
+      "recommended": true
+    }
+  }
+}
