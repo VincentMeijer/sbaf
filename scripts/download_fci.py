@@ -71,6 +71,36 @@ def sensing_window(filenames):
     return min(starts), max(ends)
 
 
+def download_entry(product, entry, dest):
+    """Atomically download one product entry to `dest`.
+
+    The data are written to a temporary ``.part`` file in the same
+    directory and moved to `dest` with :func:`os.replace` only after the
+    transfer completes, so an interrupted download never leaves a
+    truncated file at `dest`. The temporary file is removed on failure.
+
+    Parameters
+    ----------
+    product : eumdac.product.Product
+        Data Store product containing the entry.
+    entry : str
+        Name of the entry within the product.
+    dest : str
+        Final destination path.
+    """
+    tmp = dest + ".part"
+    try:
+        with product.open(entry=entry) as fsrc, open(tmp, "wb") as fdst:
+            shutil.copyfileobj(fsrc, fdst)
+        os.replace(tmp, dest)
+    except BaseException:
+        try:
+            os.remove(tmp)
+        except FileNotFoundError:
+            pass
+        raise
+
+
 @click.command()
 @click.argument('download_dir', type=click.Path())
 @click.option('--manifest', type=click.Path(exists=True), default=DEFAULT_MANIFEST,
@@ -111,8 +141,7 @@ def main(download_dir, manifest, dry_run):
                 print(f"  would download: {basename}")
                 continue
             print(f"  downloading: {basename}")
-            with product.open(entry=entry) as fsrc, open(dest, "wb") as fdst:
-                shutil.copyfileobj(fsrc, fdst)
+            download_entry(product, entry, dest)
 
     if remaining:
         raise click.ClickException(
