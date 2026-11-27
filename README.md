@@ -242,6 +242,13 @@ uv sync --extra ash
 cd scripts && uv run python make_ash_comparison.py --fci-dir ../data/fci/
 ```
 
+![Ash RGB over western Europe from MTG-FCI on 2025-07-11: native FCI bands, old SBAFs and new IASI-refit SBAFs (top), and old minus new SBAF differences in each RGB component (bottom)](docs/ash_sbaf_comparison.png)
+
+*Top: ash RGB from the native FCI bands, with the historical ("old") SBAFs,
+and with the IASI-refit ("new") SBAFs. Bottom: old minus new SBAF
+difference (K) in each RGB component (red: $T_{12.3} - T_{11.2}$, green:
+$T_{11.2} - T_{8.4}$, blue: $T_{11.2}$). `make_ash_comparison.py` renders the top row.*
+
 Two variants exist. **Use `mtg1_to_goes16_iasi_*_d3.json`** (the default in
 `apply_sbaf_mtg_fci.py`): these are refit from the IASI dataset by
 `scripts/fit_sbafs.py`, reproducible from `data/iasi_products.txt`, and are
