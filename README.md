@@ -1,6 +1,8 @@
 # SBAF: Spectral Band Adjustment Factors
 
-A Python package for creating and applying Spectral Band Adjustment Factors (SBAFs) using MetOp IASI hyperspectral data. SBAFs enable harmonization of observations across different satellite sensors by modelling the relationship between their brightness temperatures.
+This is a Python package for creating Spectral Band Adjustment Factors (SBAFs) using MetOp IASI observations. The IASI observations provide observed longwave radiation spectra at high spectral resolution, which are then convolved with spectral response functions to estimate the radiance that a given multispectral imager band would "see". This process can be done for different imager bands, and the resulting "simulated" radiances can be used to learn a regression to convert between the two measurement bands. Such a regression is known as a Spectral Band Adjustment Factor (SBAF) - and once created - it can be used to make one satellite image look as if it was observed by a different satellite. The SBAF can be created to map between radiances or brightness temperatures, depending on the intended application. 
+
+We have created the `sbaf` package specifically to make ash RGB images produced using MTG FCI brightness temperatures look more like those obtained using GOES-16 ABI brightness temperatures.  Most of the code within this package is based on human-written code used to produce the "legacy" SBAFs, which are affected by a bug in the radiance to brightness temperature conversion: see "Mapping MTG-FCI imagery to GOES-ABI proxies" for more information on this. We show the differences in the ash RGB product produced using these legacy SBAFs (affected by the bug) and newly fitted ones (with the correct conversion between radiance and brightness temperature) below, as well as the ash RGB produced using the MTG FCI brightness temperatures without application of SBAFs. From a qualitative point of view, we consider the application of both the legacy and corrected SBAFs to improve the resemblance of the ash RBG images to those obtained using GOES-16.
 
 ## Installation
 
@@ -293,8 +295,3 @@ downloaded SRF archives contain more bands (for example ABI band 7 and
 SEVIRI band 4), but the registry does not expose them. "BT/radiance
 conversion bands" are the bands accepted by `BT2radiance`/`radiance2BT` in
 the sensor's conversion module.
-
-## References
-
-- Meijer, V. — SBAF package development
-- Piontek, D. et al. (2023). *Multi-Channel Spectral Band Adjustment Factors for Thermal Infrared Measurements of Geostationary Passive Imagers*. Remote Sensing, 15(5), 1247. [https://doi.org/10.3390/rs15051247](https://doi.org/10.3390/rs15051247)
