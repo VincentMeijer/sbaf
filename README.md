@@ -240,14 +240,23 @@ bt = radiance2BT(radiance, band_id=9)
 
 ## Supported sensors
 
-| Sensor | Satellite | IR Bands | SRF Source |
-|--------|-----------|----------|------------|
-| ABI | GOES-16 | 7-16 | [NOAA NESDIS](https://ncc.nesdis.noaa.gov/GOESR/) |
-| SEVIRI | MSG-4 | 4-11 | [NWP SAF](https://nwp-saf.eumetsat.int/) |
-| FCI | MTG-1 | 10-16 | [NWP SAF](https://nwp-saf.eumetsat.int/) |
-| AHI | Himawari-9 | 7-16 | [NWP SAF](https://nwp-saf.eumetsat.int/) |
+| Sensor | Satellite | Registry name | Registered SRF channels | BT/radiance conversion bands | SRF Source |
+|--------|-----------|---------------|-------------------------|------------------------------|------------|
+| ABI | GOES-16 | `GOES16_ABI` | 8-16 | 7-16 (`sbaf.abi`) | [NOAA NESDIS](https://ncc.nesdis.noaa.gov/GOESR/) |
+| SEVIRI | MSG-4 | `MSG4_SEVIRI` | 5-11 | 4-11 (`sbaf.seviri`) | [NWP SAF](https://nwp-saf.eumetsat.int/) |
+| FCI | MTG-1 | `MTG1_FCI` | 10-16 | 10-16 (`sbaf.fci`) | [NWP SAF](https://nwp-saf.eumetsat.int/) |
+| AHI | Himawari-9 | `HIMAWARI_9` | 7-16 | none | [NWP SAF](https://nwp-saf.eumetsat.int/) |
+
+"Registered SRF channels" are the channels you can load with `Instrument` or
+`SpectralResponseFunction(sensor, channel=...)`; they are set in
+`sbaf/registry.py` and match the channels convolved into the IASI dataset
+by `scripts/create_iasi_dataset.py`. The
+downloaded SRF archives contain more bands (for example ABI band 7 and
+SEVIRI band 4), but the registry does not expose them. "BT/radiance
+conversion bands" are the bands accepted by `BT2radiance`/`radiance2BT` in
+the sensor's conversion module.
 
 ## References
 
 - Meijer, V. — SBAF package development
-- Piontek, D. et al. (2023). *Intercalibration of geostationary imagers using Spectral Band Adjustment Factors (SBAFs)*. Remote Sensing, 15(5), 1247. [https://doi.org/10.3390/rs15051247](https://doi.org/10.3390/rs15051247)
+- Piontek, D. et al. (2023). *Multi-Channel Spectral Band Adjustment Factors for Thermal Infrared Measurements of Geostationary Passive Imagers*. Remote Sensing, 15(5), 1247. [https://doi.org/10.3390/rs15051247](https://doi.org/10.3390/rs15051247)
