@@ -4,6 +4,14 @@ This is a Python package for creating Spectral Band Adjustment Factors (SBAFs) u
 
 We have created the `sbaf` package specifically to make ash RGB images produced using MTG FCI brightness temperatures look more like those obtained using GOES-16 ABI brightness temperatures.  Most of the code within this package is based on human-written code used to produce the "legacy" SBAFs, which are affected by a bug in the radiance to brightness temperature conversion: see "Mapping MTG-FCI imagery to GOES-ABI proxies" for more information on this. We show the differences in the ash RGB product produced using these legacy SBAFs (affected by the bug) and newly fitted ones (with the correct conversion between radiance and brightness temperature) below, as well as the ash RGB produced using the MTG FCI brightness temperatures without application of SBAFs. From a qualitative point of view, we consider the application of both the legacy and corrected SBAFs to improve the resemblance of the ash RBG images to those obtained using GOES-16.
 
+![Ash RGB over western Europe from MTG-FCI on 2025-07-11: native FCI bands, old SBAFs and new IASI-refit SBAFs (top), and old minus new SBAF differences in each RGB component (bottom)](docs/ash_sbaf_comparison.png)
+
+*Top: ash RGB from the native FCI bands, with the historical ("old") SBAFs,
+and with the IASI-refit ("new") SBAFs. Bottom: old minus new SBAF
+difference (K) in each RGB component (red: $T_{12.3} - T_{11.2}$, green:
+$T_{11.2} - T_{8.4}$, blue: $T_{11.2}$). `make_ash_comparison.py` renders the top row.*
+
+
 ## Installation
 
 This project uses [uv](https://docs.astral.sh/uv/) for dependency management:
@@ -242,12 +250,7 @@ uv sync --extra ash
 cd scripts && uv run python make_ash_comparison.py --fci-dir ../data/fci/
 ```
 
-![Ash RGB over western Europe from MTG-FCI on 2025-07-11: native FCI bands, old SBAFs and new IASI-refit SBAFs (top), and old minus new SBAF differences in each RGB component (bottom)](docs/ash_sbaf_comparison.png)
 
-*Top: ash RGB from the native FCI bands, with the historical ("old") SBAFs,
-and with the IASI-refit ("new") SBAFs. Bottom: old minus new SBAF
-difference (K) in each RGB component (red: $T_{12.3} - T_{11.2}$, green:
-$T_{11.2} - T_{8.4}$, blue: $T_{11.2}$). `make_ash_comparison.py` renders the top row.*
 
 Two variants exist. **Use `mtg1_to_goes16_iasi_*_d3.json`** (the default in
 `apply_sbaf_mtg_fci.py`): these are refit from the IASI dataset by
