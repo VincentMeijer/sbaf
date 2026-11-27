@@ -85,3 +85,44 @@ def test_1d_input():
 
     y_pred = sbaf.predict(X)
     assert pytest.approx(y, abs=1e-8) == y_pred
+
+
+def _fit_multifeature():
+    rng = np.random.default_rng(0)
+    X = rng.uniform(200, 300, size=(50, 3))
+    y = X.sum(axis=1) / 3.0
+    return SBAF(degree=1).fit(X, y)
+
+
+@pytest.mark.parametrize("X", [[[260.0]], [[260.0, 270.0]], [[260.0, 270.0, 265.0, 250.0]]])
+def test_predict_rejects_wrong_feature_count(X):
+    """Missing or extra channels raise instead of broadcasting (issue #1)."""
+    sbaf = _fit_multifeature()
+    with pytest.raises(ValueError, match="features"):
+        sbaf.predict(X)
+
+
+def test_predict_rejects_1d_input_for_multifeature_model():
+    """1D input to a multifeature model is ambiguous and raises (issue #1)."""
+    sbaf = _fit_multifeature()
+    with pytest.raises(ValueError, match="1D"):
+        sbaf.predict([260.0, 270.0, 265.0])
+
+
+def test_predict_rejects_3d_input():
+    sbaf = _fit_multifeature()
+    with pytest.raises(ValueError, match="3D"):
+        sbaf.predict(np.ones((2, 2, 3)))
+
+
+def test_predict_valid_shapes():
+    """Valid multifeature and single-feature (1D or 2D) input still works."""
+    sbaf = _fit_multifeature()
+    assert sbaf.predict([[260.0, 270.0, 265.0]]).shape == (1,)
+
+    rng = np.random.default_rng(1)
+    x = rng.uniform(200, 300, size=40)
+    single = SBAF(degree=1).fit(x, 2.0 * x + 1.0)
+    np.testing.assert_allclose(single.predict(x), single.predict(x[:, None]))
+    with pytest.raises(ValueError, match="features"):
+        single.predict(np.column_stack([x, x]))

@@ -108,16 +108,43 @@ class SBAF:
         Parameters
         ----------
         X : array-like of shape (n_samples, n_features)
-            Input brightness temperatures.
+            Input brightness temperatures. For a single-feature model a 1D
+            array of shape (n_samples,) is also accepted. A multifeature
+            model requires 2D input, also for a single sample
+            (shape ``(1, n_features)``).
 
         Returns
         -------
         y_pred : ndarray of shape (n_samples,)
             Adjusted brightness temperatures.
+
+        Raises
+        ------
+        ValueError
+            If `X` is not 1D or 2D, if `X` is 1D for a multifeature model,
+            or if the number of features differs from ``n_features_in_``.
         """
         X = np.asarray(X, dtype=np.float64)
         if X.ndim == 1:
+            if self.n_features_in_ != 1:
+                raise ValueError(
+                    f"Expected 2D input of shape (n_samples, "
+                    f"{self.n_features_in_}), got 1D input of shape "
+                    f"{X.shape}. 1D input is only supported for "
+                    f"single-feature models; use X.reshape(1, -1) for a "
+                    f"single sample."
+                )
             X = X.reshape(-1, 1)
+        elif X.ndim != 2:
+            raise ValueError(
+                f"Expected 1D or 2D input, got {X.ndim}D input of shape "
+                f"{X.shape}."
+            )
+        if X.shape[1] != self.n_features_in_:
+            raise ValueError(
+                f"X has {X.shape[1]} features, but SBAF was fitted with "
+                f"{self.n_features_in_} features."
+            )
 
         X_std = (X - self.input_mean_) / self.input_std_
         features = self._polynomial_features(X_std)
