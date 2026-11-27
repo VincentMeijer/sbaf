@@ -12,6 +12,8 @@ difference (K) in each RGB component (red: $T_{12.3} - T_{11.2}$, green:
 $T_{11.2} - T_{8.4}$, blue: $T_{11.2}$). `make_ash_comparison.py` renders the top row.*
 
 
+The remainder of this README.md is LLM-generated (Claude Opus 5.5), although parts of it are based on older, human-written README.md files.
+
 ## Installation
 
 This project uses [uv](https://docs.astral.sh/uv/) for dependency management:
