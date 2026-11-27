@@ -1,0 +1,10 @@
+sbaf
+Copyright 2026 Vincent Meijer
+
+The fitted SBAF coefficients and metrics in data/sbaf/ are derived from
+EUMETSAT Metop IASI Level 1C data:
+  Contains modified EUMETSAT Metop data 2026
+
+The figure docs/ash_sbaf_comparison.png is derived from EUMETSAT MTG-FCI
+Level 1C data:
+  Contains modified EUMETSAT Meteosat data 2026

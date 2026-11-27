@@ -1,0 +1,19 @@
+Data and figures licence
+========================
+
+Copyright 2026 Vincent Meijer
+
+The data files in data/ (fitted SBAF coefficients, metrics, provenance
+records and product manifests) and the figures in docs/ are licensed under
+the Creative Commons Attribution 4.0 International licence (CC-BY-4.0):
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+They are derived from EUMETSAT data, which EUMETSAT provides as "Core" data
+under CC-BY-4.0 (EUMETSAT Data Policy, Articles 4-6). When you reuse them,
+credit both this repository and EUMETSAT:
+
+  data/sbaf/                    Contains modified EUMETSAT Metop data 2026
+  docs/ash_sbaf_comparison.png  Contains modified EUMETSAT Meteosat data 2026
+
+The source code in this repository is licensed separately under
+Apache-2.0; see LICENSE.

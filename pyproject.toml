@@ -6,6 +6,8 @@ authors = [
     {name = "Vincent Meijer",email = "vrmeijer@tudelft.nl"}
 ]
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE", "LICENSE-DATA"]
 requires-python = ">=3.11"
 dependencies = [
     "numpy>=1.26.4,<3.0.0",  # 1.26 for scripts/create_iasi_dataset.py

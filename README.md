@@ -307,3 +307,13 @@ downloaded SRF archives contain more bands (for example ABI band 7 and
 SEVIRI band 4), but the registry does not expose them. "BT/radiance
 conversion bands" are the bands accepted by `BT2radiance`/`radiance2BT` in
 the sensor's conversion module.
+
+## License
+
+The source code is licensed under the [Apache License 2.0](LICENSE).
+
+The fitted SBAFs and other files in `data/`, and the figures in `docs/`,
+are licensed under [CC-BY-4.0](LICENSE-DATA). They are derived from EUMETSAT
+data. When you reuse them, include the attribution "Contains modified
+EUMETSAT Metop data 2026" (SBAFs) or "Contains modified EUMETSAT Meteosat
+data 2026" (ash RGB figure).
